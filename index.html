@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NFT Minting - Meine Collection</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        .container {
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            max-width: 500px;
+            width: 100%;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+        h1 { color: #333; text-align: center; margin-bottom: 10px; font-size: 32px; }
+        .subtitle { text-align: center; color: #666; margin-bottom: 30px; font-size: 16px; }
+        .stats {
+            display: flex;
+            justify-content: space-around;
+            margin-bottom: 30px;
+            padding: 20px;
+            background: #f5f5f5;
+            border-radius: 10px;
+        }
+        .stat { text-align: center; }
+        .stat-label { font-size: 14px; color: #999; margin-bottom: 5px; }
+        .stat-value { font-size: 24px; font-weight: bold; color: #667eea; }
+        .progress-bar {
+            height: 10px;
+            background: #e0e0e0;
+            border-radius: 10px;
+            overflow: hidden;
+            margin-bottom: 30px;
+        }
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+            transition: width 0.3s ease;
+        }
+        .wallet-section { text-align: center; }
+        .mint-section { display: none; }
+        .wallet-button {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            padding: 15px;
+            background: white;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-size: 16px;
+            font-weight: 500;
+            margin-bottom: 10px;
+        }
+        .wallet-button:hover {
+            border-color: #667eea;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.2);
+        }
+        .wallet-icon { width: 32px; height: 32px; }
+        .connected-address {
+            text-align: center;
+            color: #666;
+            font-size: 14px;
+            margin-bottom: 20px;
+            padding: 10px;
+            background: #f5f5f5;
+            border-radius: 8px;
+        }
+        .mint-controls { margin-bottom: 20px; }
+        label { display: block; margin-bottom: 8px; color: #333; font-weight: 500; }
+        input[type="number"] {
+            width: 100%;
+            padding: 12px;
+            font-size: 16px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            margin-bottom: 10px;
+        }
+        .total-cost { text-align: right; color: #666; font-size: 14px; margin-bottom: 20px; }
+        button {
+            width: 100%;
+            padding: 15px;
+            font-size: 18px;
+            font-weight: bold;
+            color: white;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            margin-bottom: 10px;
+            transition: transform 0.2s, opacity 0.2s;
+        }
+        button:hover { transform: translateY(-2px); opacity: 0.9; }
+        button:active { transform: translateY(0); }
+        button:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+        .secondary-button { background: white; color: #667eea; border: 2px solid #667eea; }
+        .note { text-align: center; font-size: 12px; color: #999; margin-top: 20px; }
+        .status-message {
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            text-align: center;
+            display: none;
+        }
+        .status-success { background: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+        .status-error { background: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
+        .status-info { background: #d1ecf1; color: #0c5460; border: 1px solid #bee5eb; }
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255,255,255,.3);
+            border-radius: 50%;
+            border-top-color: white;
+            animation: spin 1s ease-in-out infinite;
+            margin-left: 10px;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎨 Meine NFT Collection</h1>
+        <p class="subtitle">Limitierte Edition - Nur 48 NFTs!</p>
+        
+        <div class="stats">
+            <div class="stat">
+                <div class="stat-label">Geminted</div>
+                <div class="stat-value"><span id="minted">?</span> / 48</div>
+            </div>
+            <div class="stat">
+                <div class="stat-label">Preis</div>
+                <div class="stat-value"><span id="price">0.005</span> BNB</div>
+            </div>
+        </div>
+        
+        <div class="progress-bar">
+            <div class="progress-fill" id="progress" style="width: 0%"></div>
+        </div>
+        
+        <div id="statusMessage" class="status-message"></div>
+        
+        <div id="walletSection" class="wallet-section">
+            <div class="wallet-button" onclick="connectBrowserWallet()">
+                <svg class="wallet-icon" viewBox="0 0 40 40" fill="none">
+                    <path d="M36.5 2L22 13.5L24.8 7.2L36.5 2Z" fill="#E17726"/>
+                    <path d="M3.5 2L17.8 13.6L15 7.2L3.5 2Z" fill="#E27625"/>
+                </svg>
+                <span>Wallet Verbinden</span>
+            </div>
+            <p class="note">MetaMask, Trust Wallet & mehr</p>
+        </div>
+        
+        <div id="mintSection" class="mint-section">
+            <div class="connected-address">
+                Verbunden: <strong><span id="address"></span></strong>
+            </div>
+            
+            <div class="mint-controls">
+                <label>Anzahl (max 5)</label>
+                <input type="number" id="quantity" value="1" min="1" max="5" onchange="updateTotal()">
+                <div class="total-cost">
+                    Gesamt: <strong><span id="totalCost">0.005</span> BNB</strong>
+                </div>
+            </div>
+            
+            <button id="mintButton" onclick="mintNFT()">NFT Minten</button>
+            
+            <button class="secondary-button" onclick="disconnectWallet()">
+                Wallet Trennen
+            </button>
+            
+            <p class="note">
+                BSC Mainnet (Chain ID: 56)<br>
+                <span id="networkInfo"></span>
+            </p>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/ethers@5.7.2/dist/ethers.umd.min.js"></script>
+    <script>
+        const CONTRACT_ADDRESS = "0x4d0cc5f4C0a536D4CA7E2339A9dFff6BB154E63f";
+        
+        const CONTRACT_ABI = [
+            "function publicMint(uint256 quantity) payable",
+            "function totalSupply() view returns (uint256)",
+            "function MAX_SUPPLY() view returns (uint256)",
+            "function MINT_PRICE() view returns (uint256)",
+            "function publicMintEnabled() view returns (bool)"
+        ];
+
+        let provider, signer, contract;
+        const MINT_PRICE = 0.005;
+        const BSC_CHAIN_ID = 56;
+
+        function showStatus(message, type) {
+            const statusDiv = document.getElementById('statusMessage');
+            statusDiv.textContent = message;
+            statusDiv.className = 'status-message status-' + type;
+            statusDiv.style.display = 'block';
+            
+            if (type === 'success' || type === 'error') {
+                setTimeout(function() {
+                    statusDiv.style.display = 'none';
+                }, 5000);
+            }
+        }
+
+        async function connectBrowserWallet() {
+            if (typeof window.ethereum === 'undefined') {
+                showStatus('Bitte installiere MetaMask oder öffne diese Seite im Browser deiner Wallet-App!', 'error');
+                window.open('https://metamask.io/download/', '_blank');
+                return;
+            }
+
+            try {
+                showStatus('Wallet wird verbunden...', 'info');
+                
+                await window.ethereum.request({ 
+                    method: 'eth_requestAccounts' 
+                });
+                
+                provider = new ethers.providers.Web3Provider(window.ethereum);
+                const network = await provider.getNetwork();
+                
+                console.log('Connected to network:', network.chainId);
+                
+                if (network.chainId !== BSC_CHAIN_ID) {
+                    showStatus('Wechsle zu BSC Mainnet...', 'info');
+                    
+                    try {
+                        await window.ethereum.request({
+                            method: 'wallet_switchEthereumChain',
+                            params: [{ chainId: '0x38' }],
+                        });
+                    } catch (switchError) {
+                        if (switchError.code === 4902) {
+                            await window.ethereum.request({
+                                method: 'wallet_addEthereumChain',
+                                params: [{
+                                    chainId: '0x38',
+                                    chainName: 'Binance Smart Chain',
+                                    nativeCurrency: {
+                                        name: 'BNB',
+                                        symbol: 'BNB',
+                                        decimals: 18
+                                    },
+                                    rpcUrls: ['https://bsc-dataseed.binance.org/'],
+                                    blockExplorerUrls: ['https://bscscan.com/']
+                                }]
+                            });
+                        } else {
+                            throw switchError;
+                        }
+                    }
+                    
+                    provider = new ethers.providers.Web3Provider(window.ethereum);
+                }
+                
+                window.ethereum.on("accountsChanged", function(accounts) {
+                    if (accounts.length === 0) {
+                        disconnectWallet();
+                    } else {
+                        window.location.reload();
+                    }
+                });
+                
+                window.ethereum.on("chainChanged", function() {
+                    window.location.reload();
+                });
+                
+                await setupWallet();
+                
+            } catch (error) {
+                console.error('Connection error:', error);
+                showStatus('Fehler: ' + error.message, 'error');
+            }
+        }
+
+        async function setupWallet() {
+            try {
+                signer = provider.getSigner();
+                const network = await provider.getNetwork();
+                
+                if (network.chainId !== BSC_CHAIN_ID) {
+                    showStatus('Bitte wechsle zu BSC Mainnet in deiner Wallet!', 'error');
+                    return;
+                }
+                
+                contract = new ethers.Contract(CONTRACT_ADDRESS, CONTRACT_ABI, signer);
+                
+                const address = await signer.getAddress();
+                document.getElementById('address').textContent = 
+                    address.slice(0, 6) + '...' + address.slice(-4);
+                
+                document.getElementById('networkInfo').textContent = 
+                    '✓ Verbunden mit BSC Mainnet';
+                
+                document.getElementById('walletSection').style.display = 'none';
+                document.getElementById('mintSection').style.display = 'block';
+                
+                showStatus('Wallet erfolgreich verbunden!', 'success');
+                
+                updateStatus();
+                
+            } catch (error) {
+                console.error('Setup error:', error);
+                showStatus('Setup Fehler: ' + error.message, 'error');
+            }
+        }
+
+        async function disconnectWallet() {
+            provider = null;
+            signer = null;
+            contract = null;
+            
+            document.getElementById('walletSection').style.display = 'block';
+            document.getElementById('mintSection').style.display = 'none';
+            
+            showStatus('Wallet getrennt', 'info');
+        }
+
+        async function updateStatus() {
+            if (!contract) return;
+            
+            try {
+                const minted = await contract.totalSupply();
+                const mintedNum = Number(minted);
+                
+                document.getElementById('minted').textContent = mintedNum;
+                document.getElementById('progress').style.width = (mintedNum / 48 * 100) + '%';
+                
+            } catch (error) {
+                console.error('Error updating status:', error);
+            }
+        }
+
+        function updateTotal() {
+            const quantity = parseInt(document.getElementById('quantity').value) || 1;
+            const total = (MINT_PRICE * quantity).toFixed(4);
+            document.getElementById('totalCost').textContent = total;
+        }
+
+        async function mintNFT() {
+            const quantity = parseInt(document.getElementById('quantity').value);
+            
+            if (quantity < 1 || quantity > 5) {
+                showStatus('Anzahl muss zwischen 1 und 5 sein!', 'error');
+                return;
+            }
+
+            const mintButton = document.getElementById('mintButton');
+            mintButton.disabled = true;
+            mintButton.innerHTML = 'Minten... <div class="loading"></div>';
+
+            try {
+                const network = await provider.getNetwork();
+                if (network.chainId !== BSC_CHAIN_ID) {
+                    showStatus('Falsche Chain! Bitte wechsle zu BSC Mainnet.', 'error');
+                    mintButton.disabled = false;
+                    mintButton.innerHTML = 'NFT Minten';
+                    return;
+                }
+                
+                showStatus('Transaktion wird vorbereitet...', 'info');
+                
+                const price = ethers.utils.parseEther(MINT_PRICE.toString());
+                const totalCost = price.mul(quantity);
+                
+                const tx = await contract.publicMint(quantity, { 
+                    value: totalCost,
+                    gasLimit: 300000 * quantity
+                });
+                
+                showStatus('Transaktion gesendet! Warte auf Bestätigung...', 'info');
+                
+                await tx.wait();
+                
+                showStatus('Erfolgreich ' + quantity + ' NFT' + (quantity > 1 ? 's' : '') + ' gemintet! 🎉', 'success');
+                
+                updateStatus();
+                
+            } catch (error) {
+                console.error('Minting error:', error);
+                
+                if (error.code === 'ACTION_REJECTED' || error.code === 4001) {
+                    showStatus('Transaktion abgebrochen', 'error');
+                } else if (error.message.includes('insufficient funds')) {
+                    showStatus('Nicht genug BNB in der Wallet!', 'error');
+                } else if (error.message.includes('Public mint not enabled')) {
+                    showStatus('Minting ist noch nicht aktiviert!', 'error');
+                } else {
+                    showStatus('Fehler: ' + error.message, 'error');
+                }
+            } finally {
+                mintButton.disabled = false;
+                mintButton.innerHTML = 'NFT Minten';
+            }
+        }
+
+        setInterval(function() {
+            if (contract) {
+                updateStatus();
+            }
+        }, 10000);
+
+        updateTotal();
+        
+        if (typeof window.ethereum !== 'undefined') {
+            window.ethereum.request({ method: 'eth_accounts' })
+                .then(function(accounts) {
+                    if (accounts.length > 0) {
+                        connectBrowserWallet();
+                    }
+                });
+        }
+    </script>
+</body>
+</html>
